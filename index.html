@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#12343b" />
+    <title>再造乾坤 · 人机共研工作台</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#view">跳至当前工作区</a>
+    <div id="app" class="shell" hidden>
+      <aside id="sidebar" class="sidebar" aria-label="科研工作台导航">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">乾</span>
+          <div>
+            <strong>再造乾坤</strong>
+            <small>人机共研工作台</small>
+          </div>
+        </div>
+        <nav id="nav" class="nav" aria-label="主要功能"></nav>
+        <div class="identity">
+          <div id="who" class="who">未登录</div>
+          <button id="logout" class="link">切换身份</button>
+        </div>
+      </aside>
+      <button id="nav-scrim" class="nav-scrim" aria-label="关闭导航" hidden></button>
+      <main id="main-content" class="main">
+        <header class="topbar">
+          <button id="nav-toggle" class="icon-button" aria-controls="sidebar" aria-expanded="false" aria-label="打开功能导航">☰</button>
+          <div class="topbar-heading">
+            <span id="section-label" class="section-label">研究工作区</span>
+            <h1 id="title">工作台</h1>
+            <span id="receipt-hint" class="hint"></span>
+          </div>
+          <a class="quick-action" href="#/studio">研究工作流 <span aria-hidden="true">→</span></a>
+        </header>
+        <section id="view" class="view" tabindex="-1" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <div id="login" class="login">
+      <form id="login-form" class="login-card">
+        <div class="login-brand"><span class="brand-mark" aria-hidden="true">乾</span><span>再造乾坤</span></div>
+        <h1>进入科研工作台</h1>
+        <p class="muted">身份只由签名令牌断言。所有研究操作保留主体、版本与证据边界，页面不接受自报角色。</p>
+        <label>
+          账号
+          <input id="account-input" type="text" autocomplete="username" placeholder="本地管理员用户名" spellcheck="false" />
+        </label>
+        <label>
+          口令
+          <input id="password-input" type="password" autocomplete="current-password" placeholder="初始口令见服务控制台" />
+        </label>
+        <div class="row">
+          <button type="submit" class="primary">登录</button>
+          <span id="login-error" class="error" role="alert"></span>
+        </div>
+        <details class="login-token">
+          <summary>改用访问令牌登录</summary>
+          <label>
+            主体令牌
+            <textarea id="token-input" rows="3" placeholder="粘贴 Bearer 令牌（不含前缀）" spellcheck="false"></textarea>
+          </label>
+          <div class="row">
+            <button type="button" id="token-login">用令牌进入</button>
+          </div>
+        </details>
+        <p class="login-note">首次启动会在 <code>.data/admin-account.json</code> 建本地管理员账号，用户名与初始口令打印在服务控制台（只存哈希，忘记密码删掉该文件重启重建）。令牌由 <code>pnpm --filter @rq/api token</code> 签发；未登录时只显示本页，左侧导航与各功能在登录后出现。</p>
+      </form>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script src="research.js"></script>
+    <script src="starter.js"></script>
+    <script src="workbench.js"></script>
+    <script src="assistant.js"></script>
+    <script src="data.js"></script>
+    <script src="contributions.js"></script>
+    <script src="audit.js"></script>
+    <script src="passport.js"></script>
+    <script src="comments.js"></script>
+    <script src="literature.js"></script>
+    <script src="merge-ui.js"></script>
+    <script src="materials.js"></script>
+    <script src="demo.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
