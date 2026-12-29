@@ -1933,7 +1933,10 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") setNavOpen(false);
     });
-    if (state.token) {
+    if (window.RQ_DEMO) {
+      // 演示模式没有后端：不走令牌/Cookie 探测，直接进演示外壳
+      enter();
+    } else if (state.token) {
       $("#token-input").value = state.token;
       enter();
     } else {
