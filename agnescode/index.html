@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgnesCode · AI 编码助手工作台（重建版）</title>
+<meta name="description" content="AgnesCode AI 编码助手工作台演示站点（重建版）：对话式改代码、差异预览与文件上下文。">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="rebuild-bar" role="note">
+  <strong>重建版</strong>
+  <span>原始源码已不在本机，本页为按公开特征重新实现的界面演示：所有回复均由内置脚本模拟，不连接任何模型，不读取本地文件。</span>
+  <a class="rebuild-bar__back" href="../">← 演示站点首页</a>
+</div>
+
+<div class="app">
+  <aside class="rail">
+    <div class="rail__brand">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="rail__name">AgnesCode</span>
+    </div>
+
+    <div class="rail__tabs" role="tablist" aria-label="侧栏切换">
+      <button role="tab" aria-selected="true" data-rail="chats" class="is-active">会话</button>
+      <button role="tab" aria-selected="false" data-rail="files">文件</button>
+    </div>
+
+    <div class="rail__panel is-active" data-rail-panel="chats">
+      <button class="new-chat" id="newChat" type="button">＋ 新建会话</button>
+      <ul class="chat-list" id="chatList">
+        <li class="is-active"><span>修复订单聚合的时区偏移</span><small>刚刚</small></li>
+        <li><span>把 vetur 配置迁移到 Volar</span><small>今天 09:41</small></li>
+        <li><span>为 upload 接口补幂等键</span><small>昨天</small></li>
+        <li><span>解释这段正则为什么回溯爆炸</span><small>12 月 26 日</small></li>
+        <li><span>给 useFetch 加取消逻辑</span><small>12 月 24 日</small></li>
+      </ul>
+    </div>
+
+    <div class="rail__panel" data-rail-panel="files">
+      <ul class="file-tree">
+        <li class="file-tree__dir">src/</li>
+        <li class="file-tree__dir file-tree__dir--in">orders/</li>
+        <li class="is-open" data-file="aggregate.ts">aggregate.ts</li>
+        <li data-file="time.ts">time.ts</li>
+        <li class="file-tree__dir">api/</li>
+        <li data-file="upload.ts">upload.ts</li>
+      </ul>
+    </div>
+
+    <div class="rail__foot">
+      <span class="chip">本地演示</span>
+      <span class="rail__hint">无网络请求</span>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <header class="chat__head">
+      <div>
+        <h1>修复订单聚合的时区偏移</h1>
+        <p>上下文：<code>src/orders/aggregate.ts</code> · <code>src/orders/time.ts</code></p>
+      </div>
+      <div class="chat__head-actions">
+        <button type="button" class="ghost" id="clearChat">清空会话</button>
+        <span class="model-pill">agnes-code-1 <em>模拟</em></span>
+      </div>
+    </header>
+
+    <div class="chat__scroll" id="chatScroll" aria-live="polite">
+      <div class="msg msg--user">
+        <div class="msg__role">你</div>
+        <div class="msg__body">订单按天聚合时，跨月那一天的总数总是少一单。帮我看看 aggregate.ts 里的分组逻辑。</div>
+      </div>
+
+      <div class="msg msg--bot">
+        <div class="msg__role">AgnesCode</div>
+        <div class="msg__body">
+          <p>问题出在 <code>groupByDay</code>：它用 <code>toISOString()</code> 取日期，会把本地时间先转成 UTC，东八区的 00:00–07:59 就被算进了前一天。</p>
+          <p>建议改成按本地日历取键，而不是按 UTC 时间戳切分。差异如下：</p>
+          <pre class="diff" data-lang="ts"><code><span class="d-line d-del">- const key = new Date(o.createdAt).toISOString().slice(0, 10)</span>
+<span class="d-line d-add">+ const key = formatLocalDay(new Date(o.createdAt))</span></code></pre>
+          <p>同时给 <code>time.ts</code> 增加 <code>formatLocalDay</code>，避免各处重复拼装：</p>
+          <pre class="code" data-lang="ts"><code>export function formatLocalDay(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, "0")
+  const day = String(d.getDate()).padStart(2, "0")
+  return `${y}-${m}-${day}`
+}</code></pre>
+          <p class="msg__foot">改动 2 个文件 · 新增 1 个函数 · 未执行测试（演示环境）</p>
+        </div>
+      </div>
+
+      <div class="msg msg--user">
+        <div class="msg__role">你</div>
+        <div class="msg__body">夏令时地区会不会也有问题？</div>
+      </div>
+
+      <div class="msg msg--bot">
+        <div class="msg__role">AgnesCode</div>
+        <div class="msg__body">
+          <p>会，但方向不同。<code>getFullYear / getMonth / getDate</code> 读的是本地日历字段，夏令时切换当天仍然得到正确日期；真正容易出问题的是「按 24 小时整除」这种算法。</p>
+          <p>如果你的报表要跨时区对齐，建议显式传入时区：</p>
+          <pre class="code" data-lang="ts"><code>export function formatDayInZone(d: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d)
+}</code></pre>
+          <p><code>en-CA</code> 的输出恰好是 <code>YYYY-MM-DD</code>，可以省掉手工拼接。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat__suggest" id="suggest">
+      <button type="button">给这段改动补一个单测</button>
+      <button type="button">用 dayjs 改写会更好吗</button>
+      <button type="button">检查还有没有别的 UTC 用法</button>
+    </div>
+
+    <form class="composer" id="composer">
+      <label class="sr-only" for="input">输入你的问题</label>
+      <textarea id="input" rows="1" placeholder="描述你要改的东西，或贴一段代码…（Enter 发送，Shift + Enter 换行）"></textarea>
+      <div class="composer__bar">
+        <span class="composer__hint">演示模式：回复来自内置脚本</span>
+        <button type="submit" id="send">发送</button>
+      </div>
+    </form>
+  </main>
+
+  <section class="pane" aria-label="代码与差异预览">
+    <div class="pane__tabs" role="tablist" aria-label="右侧面板">
+      <button role="tab" aria-selected="true" class="is-active" data-pane="code">aggregate.ts</button>
+      <button role="tab" aria-selected="false" data-pane="diff">差异 2</button>
+      <button role="tab" aria-selected="false" data-pane="tests">测试</button>
+    </div>
+
+    <div class="pane__body is-active" data-pane-panel="code">
+      <div class="pane__meta"><span>src/orders/aggregate.ts</span><button class="ghost" id="copyCode" type="button">复制</button></div>
+      <pre class="code code--pane" data-lang="ts"><code id="codeBlock">import { formatLocalDay } from "./time"
+
+type Order = { id: string; createdAt: Date; amount: number }
+
+export function groupByDay(orders: Order[]): Map&lt;string, number&gt; {
+  const out = new Map&lt;string, number&gt;()
+  for (const o of orders) {
+    const key = formatLocalDay(new Date(o.createdAt))
+    out.set(key, (out.get(key) ?? 0) + o.amount)
+  }
+  return out
+}</code></pre>
+    </div>
+
+    <div class="pane__body" data-pane-panel="diff">
+      <ul class="diff-list">
+        <li><strong>src/orders/aggregate.ts</strong><span class="d-add-inline">1 行修改</span></li>
+        <li><strong>src/orders/time.ts</strong><span class="d-add-inline">+12 行新增</span></li>
+      </ul>
+      <pre class="diff"><code><span class="d-line d-del">- const key = new Date(o.createdAt).toISOString().slice(0, 10)</span>
+<span class="d-line d-add">+ const key = formatLocalDay(new Date(o.createdAt))</span></code></pre>
+      <p class="pane__note">演示环境不会真正写入文件，也不会执行 <code>git apply</code>。</p>
+    </div>
+
+    <div class="pane__body" data-pane-panel="tests">
+      <pre class="code code--pane" data-lang="ts"><code>import { describe, it, expect } from "vitest"
+import { groupByDay } from "./aggregate"
+
+describe("groupByDay", () => {
+  it("把本地凌晨的单据算进当天", () =&gt; {
+    const orders = [
+      { id: "a", createdAt: new Date(2026, 0, 1, 0, 30), amount: 1 },
+      { id: "b", createdAt: new Date(2026, 0, 1, 23, 30), amount: 2 },
+    ]
+    const res = groupByDay(orders)
+    expect(res.get("2026-01-01")).toBe(3)
+    expect(res.size).toBe(1)
+  })
+})</code></pre>
+      <p class="pane__note">示例用例，未在本地运行。</p>
+    </div>
+  </section>
+</div>
+
+<footer class="site-footer">
+  <p>
+    <strong>重建版说明</strong>：本页依据公开可见的产品形态（对话式编码助手、文件上下文、差异预览）重新实现，
+    仅用于展示界面与交互。回复文本由内置脚本模拟，不连接任何模型服务，不上传代码，不读写本地目录。
+  </p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
